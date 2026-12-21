@@ -1,7 +1,7 @@
 {
 
   inputs = {
-    miso.url = "github:dmjio/miso/1.14.0";
+    miso.url = "github:dmjio/miso/1.15.0";
   };
 
   outputs = inputs:
