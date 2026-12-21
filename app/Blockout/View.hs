@@ -19,6 +19,7 @@ import qualified Miso.Svg.Element as S
 import qualified Miso.Svg.Property as SP
 
 import Blockout.Key
+import Blockout.Solver (rotationKeys)
 import Blockout.Types
 
 -----------------------------------------------------------------------------
@@ -375,8 +376,44 @@ rightPanel m =
         Over -> [H.div_ [P.class_ "status over"] ["GAME", H.br_ [], "OVER"]]
         Paused -> [H.div_ [P.class_ "status paused"] ["PAUSED"]]
         Playing
-            | _practice m -> [H.div_ [P.class_ "status practice"] ["PRACTICE"]]
+            | _practice m ->
+                [ practiceBox
+                    m
+                    "click"
+                    ("PRACTICE" : [H.div_ [P.class_ "keys"] [text keys] | Just keys <- [rotateHint m]])
+                ]
             | otherwise -> []
+
+{- | Practice mode's status box, which shows or hides the rotation key hint
+when clicked (or tapped, the @verb@ of its caption), saying so in small
+print. The outline of where the piece should land stays either way.
+-}
+practiceBox :: Model -> MisoString -> [View ctx props Model Action] -> View ctx props Model Action
+practiceBox m verb content =
+    H.div_
+        [P.class_ "status practice", onClick ToggleKeyHints]
+        ( content
+            ++ [ H.div_
+                    [P.class_ "toggle"]
+                    [text (verb <> " to " <> (if _keyHints m then "hide" else "show") <> " key hints")]
+               ]
+        )
+
+{- | Practice mode's other hint: the rotation keys that turn the falling
+piece into the orientation of the outline drawn where it should land, or a
+tick once it is turned that way. Moving it there is left to the player.
+-}
+rotateHint :: Model -> Maybe MisoString
+rotateHint m
+    | _practice m && _keyHints m && _status m == Playing =
+        -- Between one piece locking and the next arriving there is nothing
+        -- to hint at; an empty hint (rather than none) keeps the box the
+        -- same size, so it does not jump at every new piece.
+        Just $ case traverse rotationKey =<< rotationKeys (_piece m) (_target m) of
+            Just [] -> "\x2713"
+            Just letters -> ms (unwords [[c] | c <- letters])
+            Nothing -> ""
+    | otherwise = Nothing
 
 {- | A cyan label over a yellow value; 'infoBox' in the side columns,
 @tnum@ in the narrow-screen status strip, sized by the stylesheet.
@@ -427,6 +464,9 @@ touchStrip m =
         ]
             ++ [ H.div_ [P.class_ "status over"] ["GAME OVER"]
                | _status m == Over
+               ]
+            ++ [ practiceBox m "tap" (maybe [] (\keys -> ["ROTATE ", H.span_ [P.class_ "keys"] [text keys]]) (rotateHint m))
+               | _practice m && _status m == Playing
                ]
   where
     tnum = labelled "tnum"
@@ -887,6 +927,24 @@ sheet =
             )
         , CSS.selector_ ".status.paused" (boxFrame brightBlue)
         , CSS.selector_ ".status.practice" (boxFrame "#00aa00" ++ ["color" =: "#55ff55", CSS.fontSize "20px"])
+        , CSS.selector_
+            ".status .keys"
+            [ "color" =: yellow
+            , CSS.fontWeight "700"
+            , "letter-spacing" =: "6px"
+            , "margin-top" =: "8px"
+            , "min-height" =: "1em"
+            ]
+        , CSS.selector_ ".tstrip .status .keys" ["margin-top" =: "0"]
+        , CSS.selector_ ".status.practice" ["cursor" =: "pointer", "user-select" =: "none"]
+        , CSS.selector_
+            ".status .toggle"
+            [ "color" =: "#00aa00"
+            , CSS.fontSize "10px"
+            , "letter-spacing" =: "1px"
+            , "margin-top" =: "8px"
+            ]
+        , CSS.selector_ ".tstrip .status .toggle" ["margin-top" =: "3px"]
         , CSS.selector_
             ".stack"
             ( boxFrame blue

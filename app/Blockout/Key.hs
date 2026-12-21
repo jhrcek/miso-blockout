@@ -7,6 +7,10 @@ exported.
 -}
 module Blockout.Key where
 
+import Data.Char (chr)
+
+import Blockout.Types (Axis (..), Turn (..))
+
 pattern KeyBackspace, KeyEnter, KeyEsc, KeySpace :: Int
 pattern KeyBackspace = 8
 pattern KeyEnter = 13
@@ -64,3 +68,22 @@ digitValue code = case code of
     Digit n -> Just n
     Numpad n -> Just n
     _ -> Nothing
+
+{- | The rotation keys and the turn each makes: Q\/W\/E counter-clockwise,
+A\/S\/D clockwise about X\/Y\/Z (manual p.9), with the Q\/A and W\/S pairs
+flipped so the on-screen turn matches the original game. Both the game and
+practice mode's key hint read it, so the two cannot drift apart.
+-}
+rotationBindings :: [(Int, (Axis, Turn))]
+rotationBindings =
+    [ (KeyQ, (X, CW))
+    , (KeyA, (X, CCW))
+    , (KeyW, (Y, CW))
+    , (KeyS, (Y, CCW))
+    , (KeyE, (Z, CCW))
+    , (KeyD, (Z, CW))
+    ]
+
+-- | The key that makes a turn, by its letter.
+rotationKey :: (Axis, Turn) -> Maybe Char
+rotationKey r = chr <$> lookup r [(t, code) | (code, t) <- rotationBindings]

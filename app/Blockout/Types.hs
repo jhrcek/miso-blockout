@@ -251,6 +251,10 @@ data Model = Model
     -- ^ absolute cells of the falling piece
     , _target :: [Cell]
     -- ^ practice mode only: where the falling piece should land
+    , _keyHints :: Bool
+    {- ^ practice mode only: show the rotation keys that turn the piece
+    into the orientation of the target
+    -}
     , _spin :: Maybe Spin
     -- ^ rotation animation in flight, if any
     , _pendingLock :: Bool
@@ -278,6 +282,7 @@ initialModel =
         , _well = []
         , _piece = []
         , _target = []
+        , _keyHints = True
         , _spin = Nothing
         , _pendingLock = False
         , _score = 0
@@ -365,6 +370,8 @@ data Action
       SetupCommit SetupButton Setup
     | -- | mouse: activate a hall-of-fame menu item
       FameActivate FameItem
+    | -- | mouse: show or hide practice mode's rotation key hints
+      ToggleKeyHints
     deriving (Eq, Show)
 
 {- | A key press as a mouse action, for on-screen buttons that stand in for

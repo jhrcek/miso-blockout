@@ -118,6 +118,7 @@ updateModel = \case
     SetupClick i draft -> scene .= SetupScene i draft
     SetupCommit b draft -> setupButton b draft
     FameActivate item -> runFame item
+    ToggleKeyHints -> keyHints %= not
 
 loadFame :: Effect parent props Model Action
 loadFame = do
@@ -329,18 +330,12 @@ gameKey m code = case _status m of
         (Numpad 1; KeyEnd; Digit 1) -> tryMove (-1) 1
         (Numpad 3; KeyPgDn; Digit 3) -> tryMove 1 1
         KeySpace -> hardDrop
-        -- Q/W/E counter-clockwise, A/S/D clockwise about X/Y/Z (manual p.9);
-        -- the Q/A and W/S pairs are flipped here so the on-screen turn
-        -- matches the original game
-        KeyQ -> tryRotate X CW
-        KeyA -> tryRotate X CCW
-        KeyW -> tryRotate Y CW
-        KeyS -> tryRotate Y CCW
-        KeyE -> tryRotate Z CCW
-        KeyD -> tryRotate Z CW
         KeyP -> status .= Paused
         KeyEsc -> abortToMenu
-        _ -> pure ()
+        -- Q/A, W/S and E/D turn about X, Y and Z (see 'rotationBindings')
+        _
+            | Just (axis, turn) <- lookup code rotationBindings -> tryRotate axis turn
+            | otherwise -> pure ()
 
 -----------------------------------------------------------------------------
 -- Gameplay

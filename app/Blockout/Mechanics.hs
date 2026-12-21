@@ -6,6 +6,7 @@ module Blockout.Mechanics
     ( fits
     , movePiece
     , rotatePiece
+    , rotateShape
     , down
     , dropDistance
     , clearLayers
@@ -89,6 +90,20 @@ its starting cells instead of drifting sideways.
 roundHalf :: Int -> Int
 roundHalf n = signum n * ((abs n + 1) `div` 2)
 
+{- | Turn a piece by 90 degrees about the centre of its bounding box, with
+no regard for the pit: the turned cells, shifted so the minimum corner of
+their bounding box is the origin. Turning in the pit ('rotatePiece') only
+ever puts these same cells somewhere else, so this is the piece's new
+orientation.
+-}
+rotateShape :: Axis -> Turn -> [Cell] -> [Cell]
+rotateShape _ _ [] = []
+rotateShape axis turn cs =
+    [rotateCell axis turn (sx, sy, sz) (x - mnx, y - mny, z - mnz) | (x, y, z) <- cs]
+  where
+    ((mnx, mny, mnz), (mxx, mxy, mxz)) = bounds cs
+    (sx, sy, sz) = (mxx - mnx + 1, mxy - mny + 1, mxz - mnz + 1)
+
 {- | Turn a piece by 90 degrees, if there is room for it.
 
 The piece turns about the centre of its bounding box. If it does not fit
@@ -108,7 +123,7 @@ rotatePiece s w axis turn cs =
   where
     ((mnx, mny, mnz), (mxx, mxy, mxz)) = bounds cs
     (sx, sy, sz) = (mxx - mnx + 1, mxy - mny + 1, mxz - mnz + 1)
-    rel' = [rotateCell axis turn (sx, sy, sz) (x - mnx, y - mny, z - mnz) | (x, y, z) <- cs]
+    rel' = rotateShape axis turn cs
     (_, (mxx', mxy', mxz')) = bounds rel'
     (sx', sy', sz') = (mxx' + 1, mxy' + 1, mxz' + 1)
     ox = mnx + roundHalf (sx - sx')

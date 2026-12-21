@@ -3,6 +3,7 @@ that finds it.
 -}
 module Blockout.Solver
     ( targetPlacement
+    , rotationKeys
     ) where
 
 import Data.List (minimumBy, sort)
@@ -158,3 +159,35 @@ keyPresses s w cs =
                , turn <- [CW, CCW]
                ]
         )
+
+{- | The fewest turns that bring the piece into the orientation of the
+target, in the order to make them; @Nothing@ when there is no target.
+Turns only change where a piece's cells sit relative to each other (in the
+pit they may be nudged sideways too, see 'rotatePiece'), so this searches
+the at most 24 orientations of the bare shape, breadth first, regardless of
+the walls: a turn that is blocked for now is still the one to make once
+there is room. Turns about Z come first, so of equally short ways the hint
+prefers those that keep a flat piece flat.
+-}
+rotationKeys :: [Cell] -> [Cell] -> Maybe [(Axis, Turn)]
+rotationKeys [] _ = Nothing
+rotationKeys _ [] = Nothing
+rotationKeys from to = go (Set.singleton start) (Seq.singleton (start, []))
+  where
+    start = shape from
+    goal = shape to
+    shape cs =
+        let ((mx, my, mz), _) = bounds cs
+         in Set.fromList [(x - mx, y - my, z - mz) | (x, y, z) <- cs]
+    turns = [(axis, turn) | axis <- [Z, X, Y], turn <- [CW, CCW]]
+    go seen queue = case Seq.viewl queue of
+        EmptyL -> Nothing
+        (sh, path) :< rest
+            | sh == goal -> Just (reverse path)
+            | otherwise ->
+                let visit (seen', q) t@(axis, turn)
+                        | Set.member next seen' = (seen', q)
+                        | otherwise = (Set.insert next seen', q |> (next, t : path))
+                      where
+                        next = Set.fromList (rotateShape axis turn (Set.toList sh))
+                 in uncurry go (foldl' visit (seen, rest) turns)
